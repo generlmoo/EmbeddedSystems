@@ -1,0 +1,95 @@
+#include <EEPROM.h> // Include the EEPROM library
+
+#define BUTTON_PIN 4    // Pin for the button
+
+volatile int state = 0;  // 0: OFF, 1: ON (RED LED), 2: FLASH (BLUE LED)
+unsigned long lastDebounceTime = 0;  // Variable to store the last time the button state changed
+unsigned long debounceDelay = 50;    // Debounce interval
+
+// Define colors
+const int blueColor[] = {0, 0, 255};      // Blue color (R, G, B)
+const int redColor[] = {255, 0, 0}; // Magenta color (R, G, B)
+volatile bool buttonPressed = false; 
+
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP); // Using internal pull-up resistor for the button
+  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), changeState, CHANGE); // Attach the interrupt
+  
+  // Read the state from EEPROM
+  state = EEPROM.read(0);
+  Serial.begin(115200);
+}
+
+void loop() {
+  if (buttonPressed){
+        buttonPressed = false; // reset the button flag
+  switch(state) {
+    case 0: // OFF
+      neopixelWrite(RGB_BUILTIN, 0, 0, 0); // Turn off blue onboard LED
+      break;
+    case 1: // ON (RED LED)
+      Serial.println("RED LED ON");
+      neopixelWrite(RGB_BUILTIN, redColor[0], redColor[1], redColor[2]); // RED
+      break;
+    case 2: // FLASH (BLUE LED)
+      Serial.println("FLASH BLUE ON");
+          while (!buttonPressed) {
+      neopixelWrite(RGB_BUILTIN, blueColor[0], blueColor[1], blueColor[2]); // Blue
+      delay(69); // Keep blue LED ON for 69 milliseconds
+      neopixelWrite(RGB_BUILTIN, 0, 0, 0); // Turn off blue onboard LED
+      delay(1000); // Delay for 1000 milliseconds
+          }
+      break;
+    case 3: // LIGHT SLEEP
+      Serial.println("LIGHT SLEEP ON");
+      delay(100);
+      lightSleep();
+      delay(100);
+      Serial.println("Wake up from light sleep");
+      break;
+    case 4: // DEEP SLEEP
+      Serial.println("DEEP SLEEP ON");
+      delay(100);
+      deepSleep();
+      delay(100);
+      Serial.println("Wake up from DEEP sleep");
+      break;
+    default:
+      break;
+    }
+  }
+}
+
+void changeState() {
+  // Reset EEPROM to ensure proper initialization
+    buttonPressed = true; // reset the button flag
+  for (int i = 0; i < EEPROM.length(); i++) {
+    EEPROM.write(i, 0);
+  }
+  EEPROM.commit(); // Commit the EEPROM reset
+  // Check if enough time has passed since the last button press
+  if (millis() - lastDebounceTime >= 500) {
+    // Update the last debounce time
+    lastDebounceTime = millis();
+
+    // Change the state
+    state = (state + 1) % 5; // Cycle through states 0, 1, 2
+    
+    // Write the state to EEPROM
+    EEPROM.write(0, state);
+    EEPROM.commit(); // Commit the change
+  }
+}
+
+void lightSleep() {
+  // Enter light sleep mode
+  esp_deep_sleep_enable_gpio_wakeup(1 << BUTTON_PIN, ESP_GPIO_WAKEUP_GPIO_LOW); // Button press on GPIO 32 wakes up from light sleep
+  delay(100);
+  //gpio_wakeup_enable(BUTTON_PIN, LOW);
+  esp_light_sleep_start();
+}
+
+void deepSleep() {
+  esp_deep_sleep_enable_gpio_wakeup(1 << BUTTON_PIN, ESP_GPIO_WAKEUP_GPIO_LOW); // Button press on GPIO 32 wakes up from light sleep
+  esp_deep_sleep_start();
+}

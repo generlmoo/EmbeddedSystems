@@ -1,0 +1,53 @@
+#define buttonPin 0                  // the pin number of the button
+
+int count = 0;
+
+volatile bool buttonPressed = false; 
+volatile unsigned long lastDebounceTime = 0;
+unsigned long debounceDelay = 50;    // debounce time; increase if the button still seems to bounce
+
+void setup() 
+{
+  pinMode(buttonPin, INPUT_PULLUP);
+  pinMode(LED_BUILTIN, OUTPUT);
+
+  attachInterrupt(digitalPinToInterrupt(buttonPin), buttonInterrupt, RISING);
+}
+
+void loop() 
+{
+  if (buttonPressed && count == 0) 
+  {
+    digitalWrite(LED_BUILTIN, HIGH);   // turn on the LED
+    buttonPressed = false;        // reset the button flag
+    count ++;
+  }
+
+  else if (buttonPressed && (count == 1))
+  {
+    buttonPressed = false;        // reset the button flag
+    count ++;
+    while (buttonPressed == false)
+    {
+      digitalWrite(LED_BUILTIN, HIGH);   // turn on the LED
+      delay(69);
+      digitalWrite(LED_BUILTIN, LOW);
+      delay(1000 - 69);
+    }
+  }
+  else if (buttonPressed && (count == 2))
+  {
+    buttonPressed = false;
+    count = 0;
+    digitalWrite(LED_BUILTIN, LOW);
+  }
+}
+
+void buttonInterrupt() 
+{
+  // debounce the button
+  if (millis() - lastDebounceTime > debounceDelay) {
+    buttonPressed = true;           // set the button flag
+    lastDebounceTime = millis();
+  }
+}

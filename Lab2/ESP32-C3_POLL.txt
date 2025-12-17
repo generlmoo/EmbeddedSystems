@@ -1,0 +1,108 @@
+#include <arduino.h>
+#include <EEPROM.h> // Include EEPROM library
+
+// Define the pin for the button
+const int buttonPin = 4;  // Button pin
+
+// Define states
+#define STATE_LED_OFF 0
+#define STATE_RED_LED 1
+#define STATE_FLASHING_BLUE_LED 2
+
+// Define colors
+const int blueColor[] = {0, 0, 255};      // Blue color (R, G, B)
+const int redColor[] = {255, 0, 0}; // Magenta color (R, G, B)
+
+int currentState = STATE_LED_OFF; // Initial state
+
+// Define timing constants
+const long flashingTime = 69;     // flashing time in milliseconds
+const long cycleTime = 1000;       // total cycle time in milliseconds
+
+// Define variables for timing
+unsigned long previousMillis = 0;
+
+// Define variables for button state
+int buttonState;
+int lastButtonState = HIGH; // Assuming button is normally HIGH
+unsigned long lastDebounceTime = 0;
+unsigned long debounceDelay = 50;
+
+// Define EEPROM address for storing state
+int eeAddress = 0;
+
+void setup() {
+  // Initialize the button pin
+  pinMode(buttonPin, INPUT_PULLUP);
+
+  // Set onboard LEDs pins to output
+  pinMode(LED_BUILTIN, OUTPUT); // Red onboard LED
+  pinMode(33, OUTPUT); // Blue onboard LED
+
+  // Initially turn off LEDs
+  digitalWrite(LED_BUILTIN, LOW);
+  digitalWrite(33, LOW);
+   // Reset EEPROM to ensure proper initialization
+  for (int i = 0; i < EEPROM.length(); i++) {
+    EEPROM.write(i, 0);
+
+  // Read the state from EEPROM
+  currentState = EEPROM.read(eeAddress);
+}
+}
+
+void loop() {
+  // Read the state of the button
+  int reading = digitalRead(buttonPin);
+
+  // Debounce the button
+  if (reading != lastButtonState) {
+    lastDebounceTime = millis();
+  }
+
+  if (millis() - lastDebounceTime > debounceDelay) {
+    if (reading != buttonState) {
+      buttonState = reading;
+
+      // Change state when button is pressed
+      if (buttonState == LOW) {
+        currentState++;
+        if (currentState > STATE_FLASHING_BLUE_LED) {
+          currentState = STATE_LED_OFF;
+        }
+        // Write the state to EEPROM
+        EEPROM.write(eeAddress, currentState);
+        EEPROM.commit(); // Commit changes
+      }
+    }
+  }
+
+  // Update lastButtonState
+  lastButtonState = reading;
+
+  // Perform actions based on the current state
+  switch (currentState) {
+    case STATE_LED_OFF:
+      digitalWrite(LED_BUILTIN, LOW); // Turn off red onboard LED
+      digitalWrite(33, LOW); // Turn off blue onboard LED
+      break;
+
+    case STATE_RED_LED:
+      neopixelWrite(RGB_BUILTIN, redColor[0], redColor[1], redColor[2]); // Magenta
+      digitalWrite(33, LOW); // Turn off blue onboard LED
+      break;
+
+    case STATE_FLASHING_BLUE_LED:
+  unsigned long currentTime = millis();
+  if (currentTime - previousMillis >= cycleTime) {
+    previousMillis = currentTime; // Reset the cycle
+  }
+
+  if (currentTime - previousMillis < flashingTime) {
+    neopixelWrite(RGB_BUILTIN, blueColor[0], blueColor[1], blueColor[2]); // Blue
+  } else {
+    neopixelWrite(RGB_BUILTIN, 0, 0, 0); // Turn off blue onboard LED
+  }
+  break;
+  }
+}

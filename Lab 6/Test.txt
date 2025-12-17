@@ -1,0 +1,119 @@
+#include <Arduino.h>
+
+#define BUTTON_PIN 2      // Change this to the pin connected to your button
+#define LED_PIN 17        // Change this to the pin connected to your LED
+
+#define FADE_IN_TIME 3000   // 3 seconds fade in time
+#define STEADY_TIME 7000    // 7 seconds steady LED
+#define FADE_OUT_TIME 4000  // 4 seconds fade out time
+
+SemaphoreHandle_t buttonSemaphore;
+
+volatile unsigned long lastDebounceTime = 0;
+unsigned long debounceDelay = 50; // Adjust as needed
+
+void buttonISR() {
+  // Check if enough time has passed since the last button press
+  if (millis() - lastDebounceTime > debounceDelay) {
+    xSemaphoreGiveFromISR(buttonSemaphore, NULL);
+    lastDebounceTime = millis(); // Update last press time
+  }
+}
+
+void TaskFadeIn(void *pvParameters) {
+  Serial.println("Fade in started");
+  (void)pvParameters;
+
+  for (;;) {
+    if (xSemaphoreTake(buttonSemaphore, portMAX_DELAY) == pdTRUE) {
+      for (int dutyCycle = 0; dutyCycle <= 255; dutyCycle++) {
+        analogWrite(LED_PIN, dutyCycle);
+        vTaskDelay(FADE_IN_TIME / 255);
+      }
+      Serial.println("Fade in ended");
+      xSemaphoreGive(buttonSemaphore); // Release semaphore for next task
+    }
+    vTaskDelay(100); // Delay to avoid task starvation
+  }
+}
+
+void TaskSteady(void *pvParameters) {
+  Serial.println("Steady started");
+  (void)pvParameters;
+
+  for (;;) {
+    if (xSemaphoreTake(buttonSemaphore, portMAX_DELAY) == pdTRUE) {
+      vTaskDelay(STEADY_TIME);
+      Serial.println("Steady ended");
+      xSemaphoreGive(buttonSemaphore); // Release semaphore for next task
+    }
+    vTaskDelay(100); // Delay to avoid task starvation
+  }
+}
+
+void TaskFadeOut(void *pvParameters) {
+  Serial.println("Fade out started");
+  (void)pvParameters;
+
+  for (;;) {
+    if (xSemaphoreTake(buttonSemaphore, portMAX_DELAY) == pdTRUE) {
+      for (int dutyCycle = 255; dutyCycle >= 0; dutyCycle--) {
+        analogWrite(LED_PIN, dutyCycle);
+        vTaskDelay(FADE_OUT_TIME / 255);
+      }
+      Serial.println("Fade out ended");
+      xSemaphoreGive(buttonSemaphore); // Release semaphore for next task
+    }
+    vTaskDelay(100); // Delay to avoid task starvation
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  
+  // Initialize LED pin as output and turn it off initially
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
+
+  // Initialize button
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), buttonISR, FALLING);
+
+  // Create semaphore
+  buttonSemaphore = xSemaphoreCreateBinary();
+
+  // Start tasks
+  xTaskCreatePinnedToCore(
+    TaskFadeIn,
+    "FadeIn",
+    1024,
+    NULL,
+    2,
+    NULL,
+    ARDUINO_RUNNING_CORE
+  );
+
+  xTaskCreatePinnedToCore(
+    TaskSteady,
+    "Steady",
+    1024,
+    NULL,
+    2,
+    NULL,
+    ARDUINO_RUNNING_CORE
+  );
+
+  xTaskCreatePinnedToCore(
+    TaskFadeOut,
+    "FadeOut",
+    1024,
+    NULL,
+    2,
+    NULL,
+    ARDUINO_RUNNING_CORE
+  );
+}
+
+void loop() {
+  // Nothing here, tasks handle everything
+}

@@ -1,0 +1,60 @@
+//Code is for esp32 board 3.0.0-a
+
+#define R_BUILTIN 16
+#define G_BUILTIN 17
+#define B_BUILTIN 18
+
+
+// Define colors
+const int blueColor[] = {0, 0, 255};      // Blue color (R, G, B)
+const int magentaColor[] = {255, 0, 255}; // Magenta color (R, G, B)
+
+
+// Define the interval for switching colors (milliseconds)
+const int switchColor = 1000; // 1 second
+
+// Define the variable to track the current color
+int currentColor = 0;
+
+// Define the variable to track the time of the last color change
+unsigned long lastColorChange = 0;
+
+
+void setup() {
+
+  pinMode(R_BUILTIN, OUTPUT);
+  pinMode(G_BUILTIN, OUTPUT);
+  pinMode(B_BUILTIN, OUTPUT);
+ 
+}
+
+void loop() {
+  // Switch between colors
+  if (millis() - lastColorChange >= switchColor) {
+    lastColorChange = millis(); // Reset the timer
+    // Toggle between colors
+    if (currentColor == 0) {
+      digitalWrite(R_BUILTIN, HIGH); // Blue
+      digitalWrite(G_BUILTIN, HIGH); // Red
+      digitalWrite(B_BUILTIN, LOW); // Red
+      delay(3000);
+      digitalWrite(R_BUILTIN, HIGH); // Blue
+      digitalWrite(G_BUILTIN, HIGH); // Red
+      digitalWrite(B_BUILTIN, HIGH); // Red
+      delay(4000);
+      currentColor = 1;
+
+    } else {
+      digitalWrite(R_BUILTIN, LOW); // Blue off
+      digitalWrite(G_BUILTIN, HIGH); // Red off
+      digitalWrite(B_BUILTIN, LOW); // Red
+      delay(3000);
+      digitalWrite(R_BUILTIN, HIGH); // Blue
+      digitalWrite(G_BUILTIN, HIGH); // Red
+      digitalWrite(B_BUILTIN, HIGH); // Red
+      delay(4000);
+      currentColor = 0;
+    }
+  }
+}
+

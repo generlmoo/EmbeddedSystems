@@ -1,0 +1,128 @@
+#include <Arduino.h>
+#include <esp32-hal-psram.h> // For ESP32, for PSRAM support
+
+#define R_BUILTIN 16
+#define G_BUILTIN 17
+#define B_BUILTIN 18
+#define BUTTON_PIN 32 // Assuming button is connected to GPIO 2
+
+const int blueColor[] = {0, 0, 255};      // Blue color (R, G, B)
+const int redColor[] = {255, 0, 0};      // Red color (R, G, B)
+
+const int flashOnTime = 69;               // Flash on time for blue color (milliseconds)
+const int flashOffTime = 1000;            // Flash off time for blue color (milliseconds)
+
+volatile bool buttonPressed = false; 
+volatile int currentMode = 0;             // 0: LED off, 1: Steady Red, 2: Flash Blue, 3: Light Sleep, 4: Deep Sleep
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(R_BUILTIN, OUTPUT);
+  pinMode(G_BUILTIN, OUTPUT);
+  pinMode(B_BUILTIN, OUTPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);      // Assuming the button is active low
+
+  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), handleButtonPress, FALLING);
+
+    //initialize OFF
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+}
+
+void loop() {
+
+    if (buttonPressed) 
+  {
+    buttonPressed = false; // reset the button flag
+
+  switch (currentMode) {
+    case 0: // LED off
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+      break;
+
+    case 1: // Steady Red
+      Serial.println("LED steady RED");
+      digitalWrite(R_BUILTIN, LOW);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+      break;
+
+    case 2: // Flash Blue
+      Serial.println("LED flash BLUE");
+                  while (!buttonPressed) {
+                digitalWrite(R_BUILTIN, HIGH);   
+                digitalWrite(G_BUILTIN, HIGH);
+                digitalWrite(B_BUILTIN, LOW);  
+                delay(69);
+                digitalWrite(R_BUILTIN, HIGH);
+                digitalWrite(G_BUILTIN, HIGH);
+                digitalWrite(B_BUILTIN, HIGH);
+                delay(1000 - 69);
+            }
+      break;
+
+    case 3: // Light Sleep
+      Serial.println("light sleep activated");
+      lightSleep();
+      delay(100);
+      break;
+
+    case 4: // Deep Sleep
+      Serial.println("DEEP sleep activated");
+      deepSleep();
+      delay(100);
+      break;
+
+    default:
+      break;
+    }
+  }
+}
+
+void handleButtonPress() {
+  static unsigned long lastButtonPress = 0;
+  buttonPressed = true; // reset the button flag
+  
+  if (millis() - lastButtonPress >= 500) {
+    if (currentMode < 4) {
+      currentMode = (currentMode + 1) % 5; // Cycle through 0, 1, 2, 3, 4 (off, red, blue, light sleep, deep sleep)
+    } else {
+      currentMode = 0; // If in deep sleep mode, cycle back to LED off
+    }
+    lastButtonPress = millis();
+  }
+}
+
+void flashBlue() {
+  static unsigned long lastFlashTime = 0;
+  static bool flashState = false;
+
+  if (millis() - lastFlashTime >= (flashState ? flashOnTime : flashOffTime)) {
+    lastFlashTime = millis();
+    flashState = !flashState;
+    if (flashState) {
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, LOW);
+    } else {
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+    }
+  }
+}
+
+void lightSleep() {
+  // Enter light sleep mode
+  esp_sleep_enable_ext0_wakeup(GPIO_NUM_32, LOW); // Button press on GPIO 32 wakes up from light sleep
+  esp_light_sleep_start();
+}
+
+void deepSleep() {
+  esp_sleep_enable_ext0_wakeup(GPIO_NUM_32, LOW); // Button press on GPIO 32 wakes up from light sleep
+  esp_deep_sleep_start();
+}

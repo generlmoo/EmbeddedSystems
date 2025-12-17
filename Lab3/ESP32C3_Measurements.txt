@@ -1,0 +1,5 @@
+Light sleep: 1.38 mA
+Deep Sleep: 1.21 mA
+LED ON: 40.73 mA
+LED FLASH: 18-23 mA
+LED OFF: 29.19 mA

@@ -1,0 +1,39 @@
+//Code is for esp32 board 3.0.0-a
+
+// Define colors
+const int blueColor[] = {0, 0, 255};      // Blue color (R, G, B)
+const int magentaColor[] = {255, 0, 255}; // Magenta color (R, G, B)
+
+// Define the interval for switching colors (milliseconds)
+const int switchColor = 1000; // 1 second
+
+// Define the variable to track the current color
+int currentColor = 0;
+
+// Define the variable to track the time of the last color change
+unsigned long lastColorChange = 0;
+
+void setup() {
+ 
+}
+
+void loop() {
+  // Switch between blue and magenta colors
+  if (millis() - lastColorChange >= switchColor) {
+    lastColorChange = millis(); // Reset the timer
+    // Toggle between blue and magenta
+    if (currentColor == 0) {
+      neopixelWrite(RGB_BUILTIN, blueColor[0], blueColor[1], blueColor[2]); // Blue
+      currentColor = 1;
+      delay (3000);
+      neopixelWrite(RGB_BUILTIN, 0, 0, 0); // Turn off the LED
+      delay(4000);
+    } else {
+      neopixelWrite(RGB_BUILTIN, magentaColor[0], magentaColor[1], magentaColor[2]); // Magenta
+      currentColor = 0;
+      delay(3000);
+      neopixelWrite(RGB_BUILTIN, 0, 0, 0); // Turn off the LED
+      delay(4000);
+    }
+  }
+}

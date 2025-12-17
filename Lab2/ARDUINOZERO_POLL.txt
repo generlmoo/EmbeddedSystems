@@ -1,0 +1,73 @@
+const int buttonPin = 2;          // the pin number of the button
+const int ledPin = LED_BUILTIN;   // the built-in LED pin on Arduino Zero
+
+// Constants for timing
+const long flashingTime = 69;     // flashing time in milliseconds
+const long cycleTime = 1000;       // total cycle time in milliseconds
+
+// Enum to represent LED states
+enum LEDState {
+  LED_OFF,
+  LED_ON,
+  LED_FLASHING
+};
+
+// Variables to store the state of the LED and button
+LEDState ledState = LED_OFF;
+int lastButtonState = LOW;
+int currentButtonState = LOW;
+
+// Variables for timing
+unsigned long previousMillis = 0;
+
+void setup() {
+  pinMode(ledPin, OUTPUT);         // initialize LED pin as an output
+  pinMode(buttonPin, INPUT_PULLUP);// initialize button pin as an input with internal pull-up resistor
+}
+
+void loop() {
+  // Check for button input
+  currentButtonState = digitalRead(buttonPin);
+
+  // If button state has changed
+  if (currentButtonState != lastButtonState) {
+    // If the button is pressed
+    if (currentButtonState == HIGH) {
+      // Switch LED state
+      switch (ledState) {
+        case LED_OFF:
+          ledState = LED_ON;
+          break;
+        case LED_ON:
+          ledState = LED_FLASHING;
+          break;
+        case LED_FLASHING:
+          ledState = LED_OFF;
+          break;
+      }
+    }
+    delay(50); // Debouncing delay
+  }
+  lastButtonState = currentButtonState;
+
+  // Update LED based on its state
+  unsigned long currentMillis = millis();
+  switch (ledState) {
+    case LED_OFF:
+      digitalWrite(ledPin, LOW); // turn off the LED
+      break;
+    case LED_ON:
+      digitalWrite(ledPin, HIGH); // turn on the LED
+      break;
+    case LED_FLASHING:
+      if (currentMillis - previousMillis >= cycleTime) {
+        previousMillis = currentMillis;
+      }
+      if (currentMillis - previousMillis <= flashingTime) {
+        digitalWrite(ledPin, HIGH); // turn on the LED for flashing time
+      } else {
+        digitalWrite(ledPin, LOW);  // turn off the LED for the remaining time
+      }
+      break;
+  }
+}

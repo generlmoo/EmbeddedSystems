@@ -1,0 +1,95 @@
+#if CONFIG_FREERTOS_UNICORE
+#define ARDUINO_RUNNING_CORE 0
+#else
+#define ARDUINO_RUNNING_CORE 1
+#endif
+
+typedef enum {
+  LED_OFF_T = HIGH,
+  LED_ON_T = LOW
+} LED_STATE_T ;
+
+#ifndef LED_BUILTIN
+#define LED_BUILTIN 17
+#endif
+#define LED2        19
+#define LED3        18
+const byte switch_pinG = 0 ;// 0 corresponds to GPIO0
+
+void FadeIn(void *pvParameters);
+void FadeOut(void *pvParameters);
+void Steady(void *pvParameters);
+static void IRAM_ATTR button_pressed(void);
+
+void setup() {
+  Serial.begin(115200);
+  attachInterrupt(digitalPinToInterrupt(switch_pinG), button_pressed, FALLING);
+  xTaskCreatePinnedToCore(Steady, "Steady", 1024, NULL, 1, NULL, ARDUINO_RUNNING_CORE);
+}
+
+void loop() {
+  // Empty. Things are done in Tasks.
+}
+
+void FadeIn(void *pvParameters) {
+  (void) pvParameters;
+  Serial.println("Now in FadeIn");
+  TickType_t times_up = pdMS_TO_TICKS(5000); // Adjust as needed
+  TickType_t time50ms = pdMS_TO_TICKS(50);
+  TickType_t time4950ms = pdMS_TO_TICKS(4950);
+
+  pinMode(LED2, OUTPUT);
+
+  for (TickType_t count = 1; count <= times_up; count++) {
+    analogWrite(LED2, count * 255 / times_up); // Increase brightness gradually
+    count += time50ms;
+    vTaskDelay(time50ms);
+  }
+  Serial.println("Done FadeIn");
+  vTaskDelete(NULL);
+}
+
+void FadeOut(void *pvParameters) {
+  (void) pvParameters;
+  Serial.println("Now in FadeOut");
+  TickType_t times_up = pdMS_TO_TICKS(5000); // Adjust as needed
+  TickType_t time50ms = pdMS_TO_TICKS(50);
+  TickType_t time4950ms = pdMS_TO_TICKS(4950);
+
+  pinMode(LED2, OUTPUT);
+
+  for (TickType_t count = times_up; count >= 1; count--) {
+    analogWrite(LED2, count * 255 / times_up); // Decrease brightness gradually
+    count += time50ms;
+    vTaskDelay(time50ms);
+  }
+  Serial.println("Done FadeOut");
+  vTaskDelete(NULL);
+}
+
+void Steady(void *pvParameters) {
+  (void) pvParameters;
+  Serial.println("Entered Steady");
+  TickType_t fadeDuration = pdMS_TO_TICKS(5000); // Adjust as needed
+  TickType_t steadyDuration = pdMS_TO_TICKS(10000); // Adjust as needed
+
+  pinMode(LED2, OUTPUT);
+  digitalWrite(LED2, LED_OFF_T); // Start with LED off
+
+  // Fade In
+  xTaskCreatePinnedToCore(FadeIn, "FadeIn", 1024, NULL, 1, NULL, ARDUINO_RUNNING_CORE);
+  vTaskDelay(fadeDuration);
+
+  // Steady
+  digitalWrite(LED2, LED_ON_T); // Turn LED fully on
+  vTaskDelay(steadyDuration);
+
+  // Fade Out
+  xTaskCreatePinnedToCore(FadeOut, "FadeOut", 1024, NULL, 1, NULL, ARDUINO_RUNNING_CORE);
+  vTaskDelete(NULL); // Delete the Steady task as its job is done
+}
+
+static void IRAM_ATTR button_pressed(void) {
+  BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+  portYIELD_FROM_ISR();
+}

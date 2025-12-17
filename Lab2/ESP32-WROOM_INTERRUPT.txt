@@ -1,0 +1,138 @@
+#include <EEPROM.h> // Include EEPROM library
+#define EEPROM_SIZE 1024 // Define EEPROM size
+
+#define R_BUILTIN 16
+#define G_BUILTIN 17
+#define B_BUILTIN 18
+#define BUTTON_PIN 32 // Assuming button is connected to GPIO 2
+
+const int blueColor[] = {0, 0, 255};      // Blue color (R, G, B)
+const int redColor[] = {255, 0, 0};      // Red color (R, G, B)
+
+const int flashOnTime = 69;               // Flash on time for blue color (milliseconds)
+const int flashOffTime = 1000;            // Flash off time for blue color (milliseconds)
+
+int currentMode = 0;                      // 0: LED off, 1: Steady Red, 2: Flash Blue
+int cycleMode = 0;                       // 0: (OFF, RED, FLASH), 1: (OFF, FLASH, RED)
+int changeMode;
+void setup() {
+  //resetEEPROM(); //comment this out to flush eeprom 
+  EEPROM.begin(EEPROM_SIZE);
+  pinMode(R_BUILTIN, OUTPUT);
+  pinMode(G_BUILTIN, OUTPUT);
+  pinMode(B_BUILTIN, OUTPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);      // Assuming the button is active low
+
+  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), handleButtonPress, FALLING);
+
+  // Read the last mode from EEPROM and set currentMode accordingly
+  currentMode = EEPROM.read(0);
+  changeMode = EEPROM.read(1);
+  EEPROM.commit();
+
+  if (changeMode == 0){
+    EEPROM.write(1, 1);
+    EEPROM.commit();
+  } else if (changeMode == 1) {
+    EEPROM.write(1, 0);
+    EEPROM.commit();
+  }
+}
+
+void loop() {
+
+   cycleMode = EEPROM.read(1);
+   EEPROM.commit();
+
+    //cycleMode = 0; // cycle: OFF, RED, FLASH
+    //cycleMode = 1; // cycle: OFF, FLASH, RED
+
+  switch (currentMode) {
+    case 0: // LED off
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+
+      break;
+
+    case 1: // Steady Red
+    if (cycleMode == 0){
+      digitalWrite(R_BUILTIN, LOW);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+      break;
+    } else if (cycleMode == 1) {
+      flashRed();
+      break;
+    }
+
+    case 2: // Flash Blue
+    if (cycleMode == 0){
+      flashBlue();
+      break;
+    } else if (cycleMode = 1) {
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, LOW);
+      break;
+    }
+
+    default:
+      break;
+  }
+}
+
+void handleButtonPress() {
+  static unsigned long lastButtonPress = 0;
+  
+  if (millis() - lastButtonPress >= 500) {
+    currentMode = (currentMode + 1) % 3; // Cycle through 0, 1, 2 (off, red, blue)
+    lastButtonPress = millis();
+    
+  }
+}
+
+void flashBlue() {
+  static unsigned long lastFlashTime = 0;
+  static bool flashState = false;
+
+  if (millis() - lastFlashTime >= (flashState ? flashOnTime : flashOffTime)) {
+    lastFlashTime = millis();
+    flashState = !flashState;
+    if (flashState) {
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, LOW);
+    } else {
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+    }
+  }
+}
+
+void flashRed() {
+  static unsigned long lastFlashTime = 0;
+  static bool flashState = false;
+
+  if (millis() - lastFlashTime >= (flashState ? flashOnTime : flashOffTime)) {
+    lastFlashTime = millis();
+    flashState = !flashState;
+    if (flashState) {
+      digitalWrite(R_BUILTIN, LOW);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+    } else {
+      digitalWrite(R_BUILTIN, HIGH);
+      digitalWrite(G_BUILTIN, HIGH);
+      digitalWrite(B_BUILTIN, HIGH);
+    }
+  }
+}
+
+void resetEEPROM() {
+  for (int i = 0; i < EEPROM.length(); i++) {
+    EEPROM.write(i, 0); // Write 0 to each address in EEPROM
+  }
+  EEPROM.commit(); // Commit changes to EEPROM
+}

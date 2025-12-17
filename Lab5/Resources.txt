@@ -1,0 +1,15 @@
+https://wiki.dfrobot.com/TMP100_Temperature_Sensor__SKU_TOY0045_
+https://randomnerdtutorials.com/esp32-web-server-gauges/
+https://www.esp32learning.com/code/esp32-and-tmp102-digital-temperature-sensor-example.php
+https://www.youtube.com/watch?v=DEFPSfLRObk
+https://github.com/mo-thunderz/ESP32WifiTempSensor
+https://randomnerdtutorials.com/esp32-dht11-dht22-temperature-humidity-web-server-arduino-ide/
+
+13:03:36.895 -> I2C device found at address 0x48
+13:03:36.938 -> done
+13:03:36.938 -> 
+13:03:41.937 -> Scanning...
+13:03:41.937 -> I2C device found at address 0x48
+13:03:41.937 -> done
+13:03:41.937 -> 
+

@@ -1,0 +1,9 @@
+Poll:
+LED ON: 55.7 mA
+LED FLASH: 47.5 mA
+LED OFF: 44.5 mA
+
+Interrupt:
+LED ON: 55.54 mA
+LED FLASH: 40.9 mA
+LED OFF: -44.19 mA

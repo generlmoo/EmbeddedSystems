@@ -1,0 +1,11 @@
+Poll:
+OFF: 64.75 mA
+LED ON: 66.2 mA
+FLASH: 61.44 mA
+Voltage: 5v
+
+Interrupt:
+OFF: 65.05 mA
+LED ON: 65.75 mA
+FLASH: 61 mA
+Voltage: 5v

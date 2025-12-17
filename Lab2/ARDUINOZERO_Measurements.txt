@@ -1,0 +1,11 @@
+Poll:
+LED ON: 18 mA
+LED FLASH: 17 mA
+LED OFF: 16 mA
+Voltage: 3.3v
+
+Interrupt:
+LED ON: 46.11 mA
+LED FLASH: 43.2 mA
+LED OFF: 43.163 mA
+

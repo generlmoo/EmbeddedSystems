@@ -1,0 +1,66 @@
+#define ledG 16
+#define buttonPin 0
+
+hw_timer_t *timer = NULL;
+volatile int num = 0;
+
+void setup()
+{
+  Serial.begin(115200);
+  timer = timerBegin(1000000);
+  timerAttachInterrupt(timer,timerISR);
+  timerAlarm(timer, 1000000, true, 0);
+  attachInterrupt(0, buttonISR, FALLING);
+
+  ledcAttach(ledG, 200, 8);
+
+  pinMode(buttonPin, INPUT);
+}
+
+void timerISR()
+{
+  num += 1;
+}
+
+void buttonISR()
+{
+  timerRestart(timer);
+  num = 0;
+}
+
+void loop()
+{
+  int counter = timerRead(timer);
+  int DUTY = (num * 1000000) + counter;
+
+  if (num <= 3)
+  {
+    DUTY = map(DUTY, 1, 3000000, 255, 0);
+  }
+  else if (num >= 4 && num <= 10)
+  {
+    DUTY = 0;
+  }
+  else if (num >= 10 && num <= 14)
+  {
+    DUTY = map(DUTY, 10000000, 12000000, 0, 255);
+  }
+  else
+  {
+    DUTY = 255;
+  }
+  if (DUTY < 255 && DUTY >= 0)
+  {
+    ledcWrite(ledG, (DUTY));
+  }
+  else if (DUTY < 0)
+  {
+    ledcWrite(ledG, 0);
+  }
+  else
+  {
+    ledcWrite(ledG, 255);
+  }
+}
+
+
